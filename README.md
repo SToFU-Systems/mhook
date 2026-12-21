@@ -171,6 +171,8 @@ Processes that forbid dynamic code, through Arbitrary Code Guard, cannot make po
 
 ## Documentation
 
+See [Architecture](ARCHITECTURE.md) for the hook engine, its transactions, and the trampoline lifecycle.
+
 The API reference documents the public interface, rendered from the Doxygen
 comments in `mhook-lib/mhook.h` through Breathe and Sphinx.
 
