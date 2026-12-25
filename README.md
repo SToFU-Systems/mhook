@@ -169,6 +169,37 @@ A slot is free, active while its hook is installed, retired after the hook is re
 
 Processes that forbid dynamic code, through Arbitrary Code Guard, cannot make pool pages executable, so hooks cannot be installed there.
 
+### Hook management helpers
+
+- Mhook_IsHooked checks whether a target has an active hook.
+- Mhook_GetOriginal returns the original callable trampoline.
+- Mhook_RemoveAllHooks removes active hooks on a best-effort basis.
+- Mhook_GetVersion returns the linked library version.
+```c
+const char* version = Mhook_GetVersion();
+
+if (Mhook_IsHooked(target))
+{
+    PVOID original = Mhook_GetOriginal(target);
+}
+
+if (!Mhook_RemoveAllHooks())
+{
+    MHOOK_STATUS status = Mhook_GetLastStatus();
+    /* Handle the failure. */
+}
+```
+The target must be a resolved target address.
+Registry lookups are thread-safe, but their results may become stale.
+
+The caller must coordinate trampoline use with removal and reclamation.
+
+Mhook_RemoveAllHooks may partially remove hooks on failure.
+It does not update caller-owned pointer slots or automatically
+reclaim retired trampolines.
+
+The version string is owned by the library and must not be freed.
+
 ## Documentation
 
 The API reference documents the public interface, rendered from the Doxygen
