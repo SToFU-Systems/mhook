@@ -153,12 +153,17 @@ static int CaseBasic(void)
     if (Mhook_IsHooked(target))
         return Fail("Target is hooked before installation");
 
+    if (Mhook_GetOriginal(target) != NULL)
+        return Fail("Original returned before installation");
+
     g_hookCalls = 0;
     PVOID trampoline = target;
     if (!Mhook_SetHook(&trampoline, (PVOID)&HookCounting))
         return Fail("Mhook_SetHook failed on a five byte prologue");
     if (!Mhook_IsHooked(target))
         return Fail("Target is not hooked after installation");
+    if (Mhook_GetOriginal(target) != trampoline)
+        return Fail("GetOriginal returned wrong trampoline");
     if (trampoline == (PVOID)target)
         return Fail("Mhook_SetHook left the pointer unchanged instead of writing the trampoline");
     if (!IsJumpPatched(target))
@@ -173,6 +178,8 @@ static int CaseBasic(void)
 
     if (Mhook_IsHooked(target))
         return Fail("Target is still hooked after removal");
+    if (Mhook_GetOriginal(target) != NULL)
+        return Fail("Original returned after removal");
     return 0;
 }
 
