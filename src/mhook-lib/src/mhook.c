@@ -3070,6 +3070,27 @@ BOOL Mhook_IsHooked(PVOID pTargetFunction)
     return isHooked;
 }
 
+PVOID Mhook_GetOriginal(PVOID pTargetFunction)
+{
+    if (!pTargetFunction)
+    {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return NULL;
+    }
+
+    lockRegistry();
+
+    HookEntry* entry = findActiveHookByTarget((PBYTE)pTargetFunction);
+    PVOID original = entry ? (PVOID)entryTrampoline(entry) : NULL;
+
+    unlockRegistry();
+
+    if (!original)
+        SetLastError(MHOOK_ERROR_NOT_HOOKED);
+
+    return original;
+}
+
 /**
  * @brief Counts the pool's entries and slots under the registry lock.
  * @param[out] statistics Receives the counts.

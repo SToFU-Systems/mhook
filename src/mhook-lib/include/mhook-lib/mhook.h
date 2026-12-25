@@ -330,6 +330,15 @@ PVOID Mhook_GetTarget(PVOID pHookedFunction);
 BOOL Mhook_IsHooked(PVOID pTargetFunction);
 
 /**
+* @brief Returns the original callable trampoline.
+* @param[in] pTargetFunction Resolved target address.
+* @return Trampoline pointer or NULL if not hooked.
+* @note Thread-safe lookup. The caller must coordinate
+* trampoline use with removal and reclamation.
+*/
+PVOID Mhook_GetOriginal(PVOID pTargetFunction);
+
+/**
  * @brief Reports the current state of the trampoline pool.
  *
  * The counts are taken under the lock that serializes every hook operation,
