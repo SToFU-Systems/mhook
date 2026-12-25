@@ -146,6 +146,14 @@ static int HookCounting(void)
 
 static int CaseBasic(void)
 {
+    const char* version = Mhook_GetVersion();
+
+    if (!version || !version[0])
+        return Fail("GetVersion returned an empty version");
+
+    if (strcmp(version, Mhook_GetVersion()) != 0)
+        return Fail("GetVersion returned an unstable version");
+
     PBYTE target = AllocCodeBuffer(kMovEaxRet, sizeof(kMovEaxRet));
     if (!target)
         return Fail("VirtualAlloc for the target buffer failed");
