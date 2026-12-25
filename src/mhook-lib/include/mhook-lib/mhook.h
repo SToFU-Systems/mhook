@@ -339,6 +339,16 @@ BOOL Mhook_IsHooked(PVOID pTargetFunction);
 PVOID Mhook_GetOriginal(PVOID pTargetFunction);
 
 /**
+* @brief Removes active hooks on a best-effort basis.
+* @return TRUE if all hooks were removed without errors.
+* @note Thread-safe registry operation.
+* Partial removal is possible. Check Mhook_GetLastStatus.
+* Caller-owned pointer slots are not updated.
+* Retired trampolines are not automatically reclaimed.
+*/
+BOOL Mhook_RemoveAllHooks(void);
+
+/**
  * @brief Reports the current state of the trampoline pool.
  *
  * The counts are taken under the lock that serializes every hook operation,

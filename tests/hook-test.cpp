@@ -180,6 +180,12 @@ static int CaseBasic(void)
         return Fail("Target is still hooked after removal");
     if (Mhook_GetOriginal(target) != NULL)
         return Fail("Original returned after removal");
+    if (!Mhook_RemoveAllHooks())
+        return Fail("Remove");
+    if (Mhook_GetLastStatus() != MHOOK_STATUS_SUCCESS)
+        return Fail("RemoveAllHooks returned wrong status");
+    if (!Mhook_RemoveAllHooks())
+        return Fail("Repeated RemoveAllHooks failed");
     return 0;
 }
 
@@ -466,6 +472,19 @@ static int caseBatch(void)
         memcmp(secondTarget, secondSnapshot, sizeof(secondSnapshot)) != 0)
         return Fail("Mhook_UnhookBatch did not restore every target prologue");
 
+    if (!Mhook_SetHookBatch(hooks, ARRAYSIZE(hooks)))
+        return Fail("Batch reinstall failed");
+
+    if (!Mhook_RemoveAllHooks())
+        return Fail("RemoveAllHooks failed");
+
+    if (Mhook_IsHooked(firstTarget) || Mhook_IsHooked(secondTarget))
+        return Fail("Hooks are still active after removal");
+
+    if (memcmp(firstTarget, firstSnapshot, sizeof(firstSnapshot)) != 0 ||
+        memcmp(secondTarget, secondSnapshot, sizeof(secondSnapshot)) != 0)
+        return Fail("RemoveAllHooks did not restore original code");
+
     VirtualFree(firstTarget, 0, MEM_RELEASE);
     VirtualFree(secondTarget, 0, MEM_RELEASE);
     return 0;
@@ -508,6 +527,30 @@ static int CaseConflict(void)
     if (Mhook_GetTarget(trampoline) != (PVOID)target)
         return Fail("Mhook_GetTarget did not report the contested address after the conflict");
 
+    PBYTE secondTarget = AllocCodeBuffer(kMovEaxRet, sizeof(kMovEaxRet));
+    if (!secondTarget)
+        return Fail("Second target allocation failed");
+
+    PVOID secondTrampoline = secondTarget;
+    if (!Mhook_SetHook(&secondTrampoline, (PVOID)&HookCounting))
+        return Fail("Second hook installation failed");
+
+    if (Mhook_RemoveAllHooks())
+        return Fail("RemoveAllHooks ignored conflict");
+
+    if (Mhook_GetLastStatus() != MHOOK_STATUS_TARGET_MODIFIED)
+        return Fail("RemoveAllHooks returned wrong conflict status");
+
+    if (memcmp(target, patched, TARGET_BUFFER_SIZE) != 0)
+        return Fail("RemoveAllHooks modified conflicting target");
+    if (!Mhook_IsHooked(target))
+        return Fail("Conflicting hook was removed");
+    if (Mhook_IsHooked(secondTarget))
+        return Fail("Second hook was not removed");
+    if (((TargetFn)secondTarget)() != TARGET_RESULT)
+        return Fail("Second target was not restored");
+
+    VirtualFree(secondTarget, 0, MEM_RELEASE);
     // The hook is still registered, so putting the prologue back the way Mhook
     // left it must let a second attempt through.
     target[1] ^= 0xFF;
@@ -1545,6 +1588,20 @@ static int caseSuspensionFailure(void)
             failure = "the failed Mhook_Unhook changed the caller slot";
         else if (memcmp(target, installedSnapshot, TARGET_BUFFER_SIZE) != 0)
             failure = "the failed Mhook_Unhook changed the target bytes";
+    }
+
+    if (!failure)
+    {
+        const BOOL result = Mhook_RemoveAllHooks();
+
+        if (result)
+            failure = "RemoveAllHooks ignored thread access failure";
+        else if (Mhook_GetLastStatus() != MHOOK_STATUS_THREAD_ACCESS_DENIED)
+            failure = "RemoveAllHooks reported wrong status";
+        else if (!Mhook_IsHooked(target))
+            failure = "RemoveAllHooks removed the protected hook";
+        else if (memcmp(target, installedSnapshot, TARGET_BUFFER_SIZE) != 0)
+            failure = "RemoveAllHooks changed target bytes";
     }
 
     if (!failure && !peerSuspensionsWereReleased(threads, createdThreadCount))

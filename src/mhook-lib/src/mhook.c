@@ -3091,6 +3091,84 @@ PVOID Mhook_GetOriginal(PVOID pTargetFunction)
     return original;
 }
 
+BOOL Mhook_RemoveAllHooks(void)
+{
+    const DWORD callerLastError = GetLastError();
+    lockRegistry();
+
+    SIZE_T hookCount = listLength(g_activeHooks);
+
+    if (hookCount == 0)
+    {
+        unlockRegistry();
+
+        g_lastStatus = MHOOK_STATUS_SUCCESS;
+        SetLastError(callerLastError);
+        return TRUE;
+    }
+
+    MHOOK_STATUS firstFailure = MHOOK_STATUS_SUCCESS;
+    DWORD firstError = callerLastError;
+
+    HookEntry* entry = g_activeHooks;
+
+    while (entry)
+    {
+        HookEntry* next = entry->next;
+        MHOOK_STATUS status = validateInstalledPatch(entry);
+
+        if (status != MHOOK_STATUS_SUCCESS)
+        {
+            if (firstFailure == MHOOK_STATUS_SUCCESS)
+            {
+                firstFailure = status;
+                firstError = status == MHOOK_STATUS_TARGET_MODIFIED
+                    ? MHOOK_ERROR_TARGET_MODIFIED
+                    : callerLastError;
+            }
+            entry = next;
+            continue;
+        }
+
+        PVOID trampoline = (PVOID)entryTrampoline(entry);
+
+        MHOOK_HOOK_INFO hook = {
+            &trampoline,
+            NULL,
+            MHOOK_STATUS_SUCCESS
+        };
+
+        MHOOK_STATUS resumeStatus = MHOOK_STATUS_SUCCESS;
+
+        const UnhookResult result = commitUnhookBatch(1, callerLastError, &entry, &hook, &resumeStatus);
+
+        if (result.status != MHOOK_STATUS_SUCCESS)
+        {
+            if (firstFailure == MHOOK_STATUS_SUCCESS)
+            {
+                firstFailure = result.status;
+                firstError = result.lastError;
+            }
+        }
+
+        if (resumeStatus != MHOOK_STATUS_SUCCESS)
+        {
+            firstFailure = resumeStatus;
+            firstError = result.lastError;
+            break;
+        }
+
+        entry = next;
+    }
+
+    unlockRegistry();
+
+    g_lastStatus = firstFailure;
+    SetLastError(firstError);
+
+    return firstFailure == MHOOK_STATUS_SUCCESS;
+}
+
 /**
  * @brief Counts the pool's entries and slots under the registry lock.
  * @param[out] statistics Receives the counts.
