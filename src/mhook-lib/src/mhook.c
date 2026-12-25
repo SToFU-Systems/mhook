@@ -3048,6 +3048,29 @@ PVOID Mhook_GetTarget(PVOID pHookedFunction)
 }
 
 /**
+* @vrief Checks whether a target has an active hook.
+* @param[in] pTargetFunction Resolved target address.
+* return TRUE is hooked, otherwise FALSE.
+* remark The registry is locked during the lookup.
+*/
+BOOL Mhook_IsHooked(PVOID pTargetFunction)
+{
+    if (!pTargetFunction)
+    {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+
+    lockRegistry();
+
+    BOOL isHooked = findActiveHookByTarget((PBYTE)pTargetFunction) != NULL;
+
+    unlockRegistry();
+
+    return isHooked;
+}
+
+/**
  * @brief Counts the pool's entries and slots under the registry lock.
  * @param[out] statistics Receives the counts.
  * @return TRUE on success; FALSE with ERROR_INVALID_PARAMETER when statistics is NULL.

@@ -321,6 +321,13 @@ BOOL Mhook_ReclaimRetired(void);
  */
 PVOID Mhook_GetTarget(PVOID pHookedFunction);
 
+/**
+* @brief Checks whether the target has an active hook.
+* @param[in] pTargetFunction Resolved target address.
+* @return TRUE if an active hook exists.
+* @note Thread-safe registry lookup.
+*/
+BOOL Mhook_IsHooked(PVOID pTargetFunction);
 
 /**
  * @brief Reports the current state of the trampoline pool.

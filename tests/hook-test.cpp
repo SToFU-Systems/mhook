@@ -150,10 +150,15 @@ static int CaseBasic(void)
     if (!target)
         return Fail("VirtualAlloc for the target buffer failed");
 
+    if (Mhook_IsHooked(target))
+        return Fail("Target is hooked before installation");
+
     g_hookCalls = 0;
     PVOID trampoline = target;
     if (!Mhook_SetHook(&trampoline, (PVOID)&HookCounting))
         return Fail("Mhook_SetHook failed on a five byte prologue");
+    if (!Mhook_IsHooked(target))
+        return Fail("Target is not hooked after installation");
     if (trampoline == (PVOID)target)
         return Fail("Mhook_SetHook left the pointer unchanged instead of writing the trampoline");
     if (!IsJumpPatched(target))
@@ -163,7 +168,11 @@ static int CaseBasic(void)
     if (g_hookCalls != 1)
         return Fail("the hook ran a number of times other than once");
 
-    Mhook_Unhook(&trampoline);
+    if (!Mhook_Unhook(&trampoline))
+        return Fail("Mhook_Unhook failed");
+
+    if (Mhook_IsHooked(target))
+        return Fail("Target is still hooked after removal");
     return 0;
 }
 
