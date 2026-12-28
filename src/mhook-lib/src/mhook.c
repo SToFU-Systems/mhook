@@ -204,9 +204,9 @@ typedef struct HookEntry
     PBYTE pHookFunction;                            // the hook function that we provide
     BYTE codeUntouched[MHOOKS_MAX_CODE_BYTES];      // unmodified original target bytes
     BYTE codeInstalledPatch[MHOOKS_MAX_CODE_BYTES]; // the exact bytes we leave in the prologue, so
-                                                    //   Mhook_Unhook can tell our own patch apart
-                                                    //   from one somebody else wrote later
-    BYTE stagedCode[MHOOKS_SLOT_SIZE];              // slot image generated for code, written by commit
+    //   Mhook_Unhook can tell our own patch apart
+    //   from one somebody else wrote later
+    BYTE stagedCode[MHOOKS_SLOT_SIZE]; // slot image generated for code, written by commit
     struct HookEntry* prev;
     struct HookEntry* next;
 } HookEntry;
@@ -3048,11 +3048,11 @@ PVOID Mhook_GetTarget(PVOID pHookedFunction)
 }
 
 /**
-* @vrief Checks whether a target has an active hook.
-* @param[in] pTargetFunction Resolved target address.
-* return TRUE is hooked, otherwise FALSE.
-* remark The registry is locked during the lookup.
-*/
+ * @vrief Checks whether a target has an active hook.
+ * @param[in] pTargetFunction Resolved target address.
+ * @return TRUE is hooked, otherwise FALSE.
+ * @remark The registry is locked during the lookup.
+ */
 BOOL Mhook_IsHooked(PVOID pTargetFunction)
 {
     if (!pTargetFunction)
@@ -3122,9 +3122,7 @@ BOOL Mhook_RemoveAllHooks(void)
             if (firstFailure == MHOOK_STATUS_SUCCESS)
             {
                 firstFailure = status;
-                firstError = status == MHOOK_STATUS_TARGET_MODIFIED
-                    ? MHOOK_ERROR_TARGET_MODIFIED
-                    : callerLastError;
+                firstError = status == MHOOK_STATUS_TARGET_MODIFIED ? MHOOK_ERROR_TARGET_MODIFIED : callerLastError;
             }
             entry = next;
             continue;
@@ -3132,11 +3130,7 @@ BOOL Mhook_RemoveAllHooks(void)
 
         PVOID trampoline = (PVOID)entryTrampoline(entry);
 
-        MHOOK_HOOK_INFO hook = {
-            &trampoline,
-            NULL,
-            MHOOK_STATUS_SUCCESS
-        };
+        MHOOK_HOOK_INFO hook = {&trampoline, NULL, MHOOK_STATUS_SUCCESS};
 
         MHOOK_STATUS resumeStatus = MHOOK_STATUS_SUCCESS;
 
