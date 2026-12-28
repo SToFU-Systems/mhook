@@ -321,6 +321,32 @@ BOOL Mhook_ReclaimRetired(void);
  */
 PVOID Mhook_GetTarget(PVOID pHookedFunction);
 
+/**
+ * @brief Checks whether the target has an active hook.
+ * @param[in] pTargetFunction Resolved target address.
+ * @return TRUE if an active hook exists.
+ * @note Thread-safe registry lookup.
+ */
+BOOL Mhook_IsHooked(PVOID pTargetFunction);
+
+/**
+ * @brief Returns the original callable trampoline.
+ * @param[in] pTargetFunction Resolved target address.
+ * @return Trampoline pointer or NULL if not hooked.
+ * @note Thread-safe lookup. The caller must coordinate
+ * trampoline use with removal and reclamation.
+ */
+PVOID Mhook_GetOriginal(PVOID pTargetFunction);
+
+/**
+ * @brief Removes active hooks on a best-effort basis.
+ * @return TRUE if all hooks were removed without errors.
+ * @note Thread-safe registry operation.
+ * Partial removal is possible. Check Mhook_GetLastStatus.
+ * Caller-owned pointer slots are not updated.
+ * Retired trampolines are not automatically reclaimed.
+ */
+BOOL Mhook_RemoveAllHooks(void);
 
 /**
  * @brief Reports the current state of the trampoline pool.
