@@ -5,6 +5,7 @@ A Windows API hooking library.
 ## Table of Contents
 
 - [Overview](#overview)
+- [Platform Support](#platform-support)
 - [License](#license)
 - [Usage](#usage)
 - [Documentation](#documentation)
@@ -18,6 +19,19 @@ The [Mhook](https://github.com/martona/mhook) library was created by [Marton Ank
 **SToFU Systems** now maintains and develops this fork.
 
 Our site: [https://stofu.io](https://stofu.io)
+
+## Platform Support
+
+- **x86:** Supported for 32-bit Windows applications.
+- **x64:** Supported for 64-bit Windows applications.
+- **WOW64:** 32-bit applications running on x64 Windows.
+  must use the x86 build of Mhook.
+- **ARM64 and ARM64EC:** Not supported.
+
+Mhook operates within the calling process and does
+not support cross-bitness or remote process hooking.
+
+Unsupported target architectures are rejected at build time.
 
 ## License
 
@@ -195,7 +209,8 @@ as a build artifact, so it can be read without building anything locally.
 
 ### Requirements
 
-- Windows, targeting x86 or x64. The library runs on Windows Vista or newer.
+- Windows Vista or newer, targeting x86 or x64.
+  See [Platform Support](#platform-support).
 - CMake 3.24 or newer, available on `PATH`.
 - Python 3.9 or newer, for `setup.bat`.
 - For MSVC builds: Visual Studio 2022 or Build Tools 2022 with C++ tools and a Windows SDK.
