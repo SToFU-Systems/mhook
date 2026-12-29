@@ -39,6 +39,12 @@
 
 #pragma once
 
+#if defined(_M_ARM64) || defined(_M_ARM64EC) || defined(__aarch64__)
+#error "Mhook does not support ARM64 or ARM64EC."
+#elif !defined(_M_IX86) && !defined(_M_X64) && !defined(__i386__) && !defined(__x86_64__)
+#error "Mhook supports only x86 and x64."
+#endif
+
 #include <windows.h>
 
 // Pulled in here so that including the public header is enough to get the

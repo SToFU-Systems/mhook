@@ -50,10 +50,12 @@
 #include "mhook.h"
 #include <disasm-lib/disasm.h>
 
-#ifdef _M_IX86
+#if defined(_M_ARM64) || defined(_M_ARM64EC)
+#error "Mhook does not support ARM64 or ARM64RC."
+#elif defined(_M_IX86) || defined(_M_X64)
 #define _M_IX86_X64
-#elif defined _M_X64
-#define _M_IX86_X64
+#else
+#error "Mhook supports only x96 and x64."
 #endif
 
 //=========================================================================
